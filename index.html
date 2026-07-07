@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8" />
-<title>Rive onStateChange regression repro</title>
+<title>Rive onStateChange behavior difference</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 32px; color: #172033; line-height: 1.45; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
@@ -11,15 +11,15 @@
   .pass { color: #0b7a28; }
   .fail { color: #b42318; }
 </style>
-<h1>Rive <code>onStateChange</code> regression repro</h1>
+<h1>Rive <code>onStateChange</code> behavior difference</h1>
 <p>
   This compares the same Rive file and the same JavaScript against
   <code>@rive-app/canvas@2.26.4</code> and <code>@rive-app/canvas@2.26.5</code>.
 </p>
 <p>
-  Expected: after <code>onLoad</code>, call <code>play('StateMachine')</code>, then receive
-  state changes for <code>LoopingAnimation</code>, <code>PingPongAnimation</code>, and
-  <code>exit</code>.
+  The case creates a state machine with <code>autoplay: false</code>, calls
+  <code>play('StateMachine')</code> after load, then drives the next input from
+  <code>onStateChange</code>.
 </p>
 <div id="summary">Running…</div>
 <div class="grid">
@@ -36,24 +36,28 @@
   const results = new Map();
   const summary = document.getElementById('summary');
 
-  function hasExit(events) {
+  function hasInitialStateChange(events) {
     return events.some(
-      (event) => event.type === 'statechange' && event.data?.includes?.('exit'),
+      (event) => event.type === 'statechange' && event.data?.includes?.('LoopingAnimation'),
     );
   }
 
   function renderSummary() {
     if (results.size < 2) return;
 
-    const oldHasExit = hasExit(results.get('2.26.4') || []);
-    const newHasExit = hasExit(results.get('2.26.5') || []);
+    const oldHasInitial = hasInitialStateChange(results.get('2.26.4') || []);
+    const newHasInitial = hasInitialStateChange(results.get('2.26.5') || []);
 
     summary.innerHTML = `
       <h2>Result</h2>
       <ul>
-        <li class="${oldHasExit ? 'pass' : 'fail'}">2.26.4 emits <code>["exit"]</code>: ${oldHasExit}</li>
-        <li class="${newHasExit ? 'pass' : 'fail'}">2.26.5 emits <code>["exit"]</code>: ${newHasExit}</li>
+        <li class="${oldHasInitial ? 'pass' : 'fail'}">2.26.4 reports the initial active state after <code>play()</code>: ${oldHasInitial}</li>
+        <li class="${newHasInitial ? 'pass' : 'fail'}">2.26.5 reports the initial active state after <code>play()</code>: ${newHasInitial}</li>
       </ul>
+      <p>
+        This is a behavior difference, not proof by itself that 2.26.5 is wrong.
+        It may be applying the initial state while the state machine is created paused.
+      </p>
       <pre>${JSON.stringify(Object.fromEntries(results), null, 2)}</pre>
     `;
   }
