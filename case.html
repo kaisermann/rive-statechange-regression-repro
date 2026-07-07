@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Rive statechange case</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 24px; color: #172033; }
+  canvas { width: 300px; height: 75px; border: 1px solid #d7dce5; }
+  pre { background: #f6f8fa; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+</style>
+<h1>Rive statechange case</h1>
+<canvas id="canvas" width="300" height="75"></canvas>
+<pre id="log">Loading…</pre>
+<script>
+  const assetUrl = 'https://track.spoke.com/static/animations/dispatch-logo.riv';
+  const params = new URLSearchParams(location.search);
+  const version = params.get('version') || '2.26.4';
+  const events = [];
+  const log = document.getElementById('log');
+
+  function record(type, data) {
+    events.push({ type, data });
+    log.textContent = JSON.stringify({ version, events }, null, 2);
+    parent.postMessage({ version, events }, '*');
+  }
+
+  const script = document.createElement('script');
+  script.src = `https://unpkg.com/@rive-app/canvas@${version}/rive.js`;
+  script.onload = () => {
+    const animation = new rive.Rive({
+      src: assetUrl,
+      canvas: document.getElementById('canvas'),
+      stateMachines: 'State Machine 1',
+      autoplay: false,
+      onLoad: () => {
+        record('load', {
+          animations: animation.animationNames,
+          stateMachines: animation.stateMachineNames,
+        });
+
+        const reverseInput = animation
+          .stateMachineInputs('State Machine 1')
+          ?.find((input) => input.name === 'reverse');
+
+        if (reverseInput) reverseInput.value = false;
+
+        animation.play('State Machine 1');
+        record('play', 'State Machine 1');
+      },
+      onStateChange: (event) => {
+        record('statechange', event.data);
+      },
+      onLoadError: (event) => {
+        record('loaderror', event?.data || String(event));
+      },
+    });
+  };
+  document.head.append(script);
+</script>
