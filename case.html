@@ -3,14 +3,13 @@
 <title>Rive statechange case</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 24px; color: #172033; }
-  canvas { width: 300px; height: 75px; border: 1px solid #d7dce5; }
+  canvas { width: 320px; height: 320px; border: 1px solid #d7dce5; }
   pre { background: #f6f8fa; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
 </style>
 <h1>Rive statechange case</h1>
-<canvas id="canvas" width="300" height="75"></canvas>
+<canvas id="canvas" width="500" height="500"></canvas>
 <pre id="log">Loading…</pre>
 <script>
-  const assetUrl = 'https://track.spoke.com/static/animations/dispatch-logo.riv';
   const params = new URLSearchParams(location.search);
   const version = params.get('version') || '2.26.4';
   const events = [];
@@ -26,9 +25,10 @@
   script.src = `https://unpkg.com/@rive-app/canvas@${version}/rive.js`;
   script.onload = () => {
     const animation = new rive.Rive({
-      src: assetUrl,
+      src: './state-machine-test.riv',
       canvas: document.getElementById('canvas'),
-      stateMachines: 'State Machine 1',
+      artboard: 'MyArtboard',
+      stateMachines: 'StateMachine',
       autoplay: false,
       onLoad: () => {
         record('load', {
@@ -36,17 +36,20 @@
           stateMachines: animation.stateMachineNames,
         });
 
-        const reverseInput = animation
-          .stateMachineInputs('State Machine 1')
-          ?.find((input) => input.name === 'reverse');
-
-        if (reverseInput) reverseInput.value = false;
-
-        animation.play('State Machine 1');
-        record('play', 'State Machine 1');
+        animation.play('StateMachine');
+        record('play', 'StateMachine');
       },
       onStateChange: (event) => {
         record('statechange', event.data);
+
+        const inputs = animation.stateMachineInputs('StateMachine') || [];
+        if (event.data?.[0] === 'LoopingAnimation') {
+          inputs.find((input) => input.name === 'MyTrig')?.fire();
+        }
+        if (event.data?.[0] === 'PingPongAnimation') {
+          const boolInput = inputs.find((input) => input.name === 'MyBool');
+          if (boolInput) boolInput.value = true;
+        }
       },
       onLoadError: (event) => {
         record('loaderror', event?.data || String(event));

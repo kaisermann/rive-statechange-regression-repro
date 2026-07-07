@@ -6,17 +6,18 @@ Minimal browser repro for a behavior change between `@rive-app/canvas@2.26.4` an
 
 The same Rive file and same JS flow behave differently:
 
-1. Create `new rive.Rive({ stateMachines: 'State Machine 1', autoplay: false, onStateChange })`.
-2. In `onLoad`, set the `reverse` state machine input.
-3. Call `play('State Machine 1')`.
-4. Observe `onStateChange` payloads.
+1. Create `new rive.Rive({ artboard: 'MyArtboard', stateMachines: 'StateMachine', autoplay: false, onStateChange })`.
+2. In `onLoad`, call `play('StateMachine')`.
+3. When `LoopingAnimation` is reported, fire the `MyTrig` input.
+4. When `PingPongAnimation` is reported, set the `MyBool` input.
+5. Observe whether the later `exit` statechange is reported.
 
 Observed:
 
-- `2.26.4` emits `['exit']`.
-- `2.26.5` does not emit `['exit']`.
+- `2.26.4` emits `['LoopingAnimation']`, `['PingPongAnimation']`, then `['exit']`.
+- `2.26.5` emits no state changes after `play('StateMachine')`.
 
-The Rive file is loaded from a public Spoke asset URL so this repo stays tiny and has no build step.
+The `.riv` file is the public state-machine fixture from `rive-app/rive-wasm`'s JS runtime tests, converted from `js/test/assets/bytes.ts` into `state-machine-test.riv` so this repo has no build step.
 
 ## Run locally
 
@@ -29,6 +30,6 @@ Or serve the folder with any static web server.
 
 ## Why this matters
 
-Apps that wait for the state machine's `exit` statechange before unblocking UI or navigation can stay stuck after upgrading past `@rive-app/canvas@2.26.4`.
+Apps that set up a state machine with `autoplay: false`, call `play()` after load, and wait for `onStateChange` can stop receiving state changes after upgrading past `@rive-app/canvas@2.26.4`.
 
 The likely upstream behavior change is in `rive-wasm` 2.26.5, which added an initial `advanceAndApply(0)` for state machines created with `playing === false`.

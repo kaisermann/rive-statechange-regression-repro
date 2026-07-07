@@ -4,7 +4,7 @@
 <style>
   body { font-family: system-ui, sans-serif; margin: 32px; color: #172033; line-height: 1.45; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
-  iframe { width: 100%; height: 380px; border: 1px solid #d7dce5; border-radius: 10px; }
+  iframe { width: 100%; height: 620px; border: 1px solid #d7dce5; border-radius: 10px; }
   code, pre { background: #f6f8fa; border-radius: 6px; }
   code { padding: 2px 5px; }
   pre { padding: 12px; overflow: auto; }
@@ -13,13 +13,13 @@
 </style>
 <h1>Rive <code>onStateChange</code> regression repro</h1>
 <p>
-  This compares the same Rive file and the same JS code against
+  This compares the same Rive file and the same JavaScript against
   <code>@rive-app/canvas@2.26.4</code> and <code>@rive-app/canvas@2.26.5</code>.
 </p>
 <p>
-  Expected: after <code>onLoad</code>, set the <code>reverse</code> input, call
-  <code>play('State Machine 1')</code>, then receive a statechange payload containing
-  <code>"exit"</code>.
+  Expected: after <code>onLoad</code>, call <code>play('StateMachine')</code>, then receive
+  state changes for <code>LoopingAnimation</code>, <code>PingPongAnimation</code>, and
+  <code>exit</code>.
 </p>
 <div id="summary">Running…</div>
 <div class="grid">
